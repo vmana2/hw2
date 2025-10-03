@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import ExpensesListPage from "./pages/ExpensesListPage";
 import AddExpensePage from "./pages/AddExpensePage";
@@ -15,7 +15,9 @@ const App: React.FC = () => {
           <NavLink to="/add" className="nav-link" data-testid="add-expense">
             Add Expense
           </NavLink>
-          {/* TODO: Define a Nav Link to traverse to the Total Page */}
+          <NavLink to="/total" className="nav-link" data-testid="total-link">
+            Total
+          </NavLink>
         </nav>
 
         <div className="app-inner">

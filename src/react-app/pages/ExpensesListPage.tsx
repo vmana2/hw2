@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import ExpenseRow from "../ExpenseRow";
 import {
   fetchExpenses,
   updateExpense,
   deleteExpense as apiDelete,
 } from "../utils";
-import { Expense, TempEdit, SortDir } from "../types";
+import type { Expense, TempEdit, SortDir } from "../types";
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +37,11 @@ const ExpensesListPage: React.FC = () => {
     //TODO: Fetch the list of expenses from the server
     (async () => {
       try {
-      } catch (e) {}
+        const fetchedExpenses = await fetchExpenses();
+        setExpenses(fetchedExpenses);
+      } catch (e) {
+        console.error("Failed to fetch expenses:", e);
+      }
     })();
   }, []);
 
@@ -51,9 +56,9 @@ const ExpensesListPage: React.FC = () => {
     //TODO: use the helper function `toTime`
     let cmp = 0;
     if (sortBy === "date") {
-      //TODO: Add logic
+      cmp = toTime(a.date) - toTime(b.date);
     } else {
-      //TODO: Add logic
+      cmp = Number(a.cost) - Number(b.cost);
     }
     return sortDir === "asc" ? cmp : -cmp;
   });
@@ -61,10 +66,10 @@ const ExpensesListPage: React.FC = () => {
   //TODO: Define the pagination logic here for the expenses list based on PAGE_SIZE and the current page number.
   // Also compute the total number of pages based on the length of sortedExpenses
   // and PAGE_SIZE, and ensure that the current page is within valid bounds.
-  const totalPages = 0;
-  useEffect(() => setPage(1), [totalPages]);
-  const startIdx = 0;
-  const pagedExpenses = sortedExpenses;
+  const totalPages = Math.max(1, Math.ceil(sortedExpenses.length / PAGE_SIZE));
+  useEffect(() => setPage(1), [sortedExpenses.length]);
+  const startIdx = (page - 1) * PAGE_SIZE;
+  const pagedExpenses = sortedExpenses.slice(startIdx, startIdx + PAGE_SIZE);
 
   const toggleDir = () => setSortDir((d) => (d === "asc" ? "desc" : "asc"));
 
@@ -80,12 +85,35 @@ const ExpensesListPage: React.FC = () => {
   const saveEdit = async (id: string | number, next: TempEdit) => {
     const parsedCost = parseFloat(next.cost);
     //TODO: Validate the inputs before saving the edit
+    if (!next.description.trim()) {
+      openDialog("Description cannot be empty");
+      return;
+    }
+    if (!next.date) {
+      openDialog("Date is required");
+      return;
+    }
+    if (Number.isNaN(parsedCost) || parsedCost < 0) {
+      openDialog("Cost must be a valid positive number");
+      return;
+    }
+    
     setEditingId(null);
 
     try {
       //TODO: Send the data to the server to update the expense
+      await updateExpense(id, {
+        description: next.description,
+        date: next.date,
+        cost: parsedCost,
+      });
+      
+      // Refresh the expenses list
+      const updatedExpenses = await fetchExpenses();
+      setExpenses(updatedExpenses);
     } catch (e) {
       console.error("Failed to save edit:", e);
+      openDialog("Failed to update expense");
     }
   };
 
@@ -93,8 +121,12 @@ const ExpensesListPage: React.FC = () => {
     try {
       // TODO: Send the delete request to the server
       // and fetch the updated list of expenses
+      await apiDelete(id);
+      const updatedExpenses = await fetchExpenses();
+      setExpenses(updatedExpenses);
     } catch (e) {
       console.error("Failed to delete:", e);
+      openDialog("Failed to delete expense");
     }
     setPage((p) => {
       const newCount = Math.max(0, sortedExpenses.length - 1);
@@ -218,7 +250,7 @@ const ExpensesListPage: React.FC = () => {
           <p>{dialogMsg}</p>
         </div>
         <form method="dialog" className="modal-actions">
-          <button className="btn btn-primary">OK</button>
+          <button type="button" className="btn btn-primary">OK</button>
         </form>
       </dialog>
     </div>

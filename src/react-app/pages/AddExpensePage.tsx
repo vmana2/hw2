@@ -1,4 +1,5 @@
-import React, { useRef, useState } from "react";
+import type React from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { addExpense } from "../utils";
 
@@ -21,9 +22,30 @@ const AddExpensePage: React.FC = () => {
     e.preventDefault();
 
     //TODO: Validate the inputs before adding the expense
+    if (!desc.trim()) {
+      openDialog("Description cannot be empty");
+      return;
+    }
+    if (!date) {
+      openDialog("Date is required");
+      return;
+    }
+    const parsedCost = parseFloat(cost);
+    if (Number.isNaN(parsedCost) || parsedCost < 0) {
+      openDialog("Cost must be a valid positive number");
+      return;
+    }
 
     try {
       //TODO: Send the data to the server to add the expense using utils/addExpense
+      await addExpense({
+        description: desc,
+        date: date,
+        cost: parsedCost,
+      });
+      
+      // Navigate back to the expenses list
+      navigate("/");
     } catch (err) {
       console.error("Failed to add:", err);
       openDialog("Failed to add expense");
@@ -76,7 +98,6 @@ const AddExpensePage: React.FC = () => {
       <dialog
         ref={dialogRef}
         className="modal"
-        role="dialog"
         aria-labelledby="add-expense-dialog-title"
         aria-describedby="add-expense-dialog-desc"
         onClose={() => {
@@ -84,12 +105,12 @@ const AddExpensePage: React.FC = () => {
         }}
       >
         <div className="modal-body">
-          <p id="add-expense-dialog-desc" className="modal-message">
+          <p className="modal-message">
             {dialogMsg}
           </p>
         </div>
         <form method="dialog" className="modal-actions">
-          <button className="btn btn-primary">OK</button>
+          <button type="button" className="btn btn-primary">OK</button>
         </form>
       </dialog>
     </div>

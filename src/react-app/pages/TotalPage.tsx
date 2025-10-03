@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchExpenses } from "../utils";
 import { formatMoney } from "../utils";
-import { Expense } from "../types";
+import type { Expense } from "../types";
 
 const TotalPage: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -11,13 +12,17 @@ const TotalPage: React.FC = () => {
     //TODO: fetch the list of expenses from the server
     (async () => {
       try {
-      } catch (e) {}
+        const fetchedExpenses = await fetchExpenses();
+        setExpenses(fetchedExpenses);
+      } catch (e) {
+        console.error("Failed to fetch expenses:", e);
+      }
     })();
   }, []);
 
   const computeTotal = (expenses: Expense[]) => {
     //TODO: compute the total cost of all expenses
-    return 0;
+    return expenses.reduce((sum, expense) => sum + Number(expense.cost), 0);
   };
 
   return (

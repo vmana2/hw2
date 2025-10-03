@@ -1,4 +1,4 @@
-import { Expense } from "./types";
+import type { Expense } from "./types";
 
 export const formatMoney = (n: string | number, currency = "USD") => {
   const val = Number(n || 0);
@@ -20,24 +20,39 @@ export const fetchExpenses = async (): Promise<Expense[]> => {
 };
 
 export const addExpense = async (expense: Omit<Expense, "id">) => {
-  await fetch("/api/addExpense", {
+  const res = await fetch("/api/addExpense", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(expense),
   });
+  if (!res.ok) {
+    const errorData = await res.json();
+    throw new Error(errorData.error || `HTTP ${res.status}`);
+  }
+  return res.json();
 };
 
 export const updateExpense = async (
   id: string | number,
   next: Partial<Expense>
 ) => {
-  await fetch(`/api/expenses/${id}`, {
+  const res = await fetch(`/api/expenses/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(next),
   });
+  if (!res.ok) {
+    const errorData = await res.json();
+    throw new Error(errorData.error || `HTTP ${res.status}`);
+  }
+  return res.json();
 };
 
 export const deleteExpense = async (id: string | number) => {
-  await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+  const res = await fetch(`/api/expenses/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    const errorData = await res.json();
+    throw new Error(errorData.error || `HTTP ${res.status}`);
+  }
+  return res.json();
 };
